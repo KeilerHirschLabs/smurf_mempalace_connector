@@ -121,7 +121,9 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(len(got),4)
         self.assertEqual([t['name'] for t in got[1]['result']['tools']],['smurf_recall_status','smurf_recall_search'])
         self.assertEqual(got[0]['result']['serverInfo']['name'], 'smurf-mempalace-connector')
-        self.assertEqual(got[0]['result']['serverInfo']['version'], '0.4.0')
+        self.assertEqual(got[0]['result']['serverInfo']['version'], bridge.VERSION)
+        for path in (ROOT / 'plugin.json', ROOT / '.codex-plugin' / 'plugin.json'):
+            self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['version'], bridge.VERSION)
         self.assertFalse(got[3]['result']['isError'])
         result=json.loads(got[3]['result']['content'][0]['text'])
         self.assertEqual(result['count'],1)

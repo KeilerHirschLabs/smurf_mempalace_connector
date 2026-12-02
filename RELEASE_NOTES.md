@@ -1,3 +1,11 @@
+# SMURF 0.4.2
+
+Both manifests declare the existing lifecycle hooks. The Codex compatibility package uses a plugin-relative stdio launch path and enables hook discovery on builds that skip hooks in portable packages. Optional `ingest.embedding_device` selects the local MemPalace device for the writer subprocess. Use `cpu` when CUDA dependencies are unavailable.
+
+# SMURF 0.4.1
+
+The MCP registration key is now `smurf-recall`. This prevents legacy probe packages from claiming the product's transport. Tool names, storage and wing permissions are unchanged. Clients with server-specific policies should move their policy to the new key before use.
+
 # SMURF 0.4.0
 
 Scoped Chroma collection and room filtering, optional scope inventory, and a separate opt-in native writer. Project-scoped Work/Codex event hooks require host trust. Existing recall configurations remain read-only by default.

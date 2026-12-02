@@ -6,6 +6,7 @@
   "description": "SMURF connects local MemPalace drawers to ChatGPT and Codex with scoped recall and optional native ingestion.",
   "extensions": {
     "com.openai": {
+      "hooks": "./hooks/hooks.json",
       "interface": {
         "capabilities": [],
         "category": "Developer Tools",
@@ -22,7 +23,7 @@
         "websiteURL": "https://github.com/KeilerHirschLabs/smurf_mempalace_connector"
       },
       "publication": {
-        "release_notes": "0.4.0 adds collection isolation, room filters, scope discovery and opt-in native message saving."
+        "release_notes": "Declare lifecycle hooks and allow a local MemPalace embedding device override."
       },
       "requires_local_executor": true,
       "review": {
@@ -95,5 +96,5 @@
   ],
   "license": "EUPL-1.2",
   "name": "smurf-mempalace-connector",
-  "version": "0.4.0"
+  "version": "0.4.2"
 }

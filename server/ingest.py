@@ -10,6 +10,7 @@ import sys
 
 ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 NAME = re.compile(r"[A-Za-z0-9_-]{1,80}")
+EMBEDDING_DEVICES = frozenset({"auto", "cpu", "cuda", "coreml", "dml"})
 MAX_TEXT = 60000
 SAVE_TOOL = {
     "name": "smurf_save_message",
@@ -39,6 +40,10 @@ def writer_settings(cfg):
         return None
     if not Path(python).is_absolute() or not Path(python).is_file():
         return None
+    if "embedding_device" in settings:
+        device = settings["embedding_device"]
+        if not isinstance(device, str) or device not in EMBEDDING_DEVICES:
+            return None
     return settings
 
 
@@ -60,15 +65,18 @@ def save(cfg, message, *, origin="manual"):
             "content": source + "\n\n" + content, "added_by": "smurf"}
     frames = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-            "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "smurf", "version": "0.4.0"}}},
+            "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "smurf", "version": "0.4.2"}}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "mempalace_add_drawer", "arguments": args}},
     ]
+    env = None
+    if "embedding_device" in settings:
+        env = dict(os.environ, MEMPALACE_EMBEDDING_DEVICE=settings["embedding_device"])
     try:
         child = subprocess.run(
             [settings["native_python"], "-I", "-B", str(Path(__file__).resolve()), "--native", str(cfg["db"])],
             input="".join(json.dumps(f) + "\n" for f in frames), capture_output=True,
-            encoding="utf-8", errors="replace", timeout=90, check=True,
+            encoding="utf-8", errors="replace", timeout=90, check=True, env=env,
         )
         responses = [json.loads(line) for line in child.stdout.splitlines() if line.strip()]
         reply = next(r for r in responses if r.get("id") == 2)["result"]

@@ -38,9 +38,23 @@ class BoundaryTests(unittest.TestCase):
         self.assertTrue(bridge.search({"query": "ORION"})[1])
 
     def test_invalid_destinations(self):
-        for key, value in [("enabled", 1), ("wing", "*"), ("wing", "other"), ("native_python", "python")]:
+        for key, value in [("enabled", 1), ("wing", "*"), ("wing", "other"), ("native_python", "python"),
+                           ("embedding_device", []), ("embedding_device", "unknown")]:
             with self.subTest(key=key), patch.dict(self.cfg["ingest"], {key: value}):
                 self.assertIsNone(ingest.writer_settings(self.cfg))
+
+    def test_device_override_is_scoped_to_native_writer(self):
+        msg = {"conversation_id": "c", "message_id": "m", "text": "test", "role": "user"}
+        body = json.dumps({"success": True, "drawer_id": "native-1"})
+        receipt = {"id": 2, "result": {"content": [{"text": body}]}}
+        with patch.dict(os.environ, {"MEMPALACE_EMBEDDING_DEVICE": "cuda"}), patch.object(ingest.subprocess, "run") as process:
+            process.return_value.stdout = json.dumps(receipt)
+            self.assertFalse(ingest.save(self.cfg, msg)[1])
+            self.assertIsNone(process.call_args.kwargs["env"])
+            self.cfg["ingest"]["embedding_device"] = "cpu"
+            self.assertFalse(ingest.save(self.cfg, msg)[1])
+            self.assertEqual(process.call_args.kwargs["env"]["MEMPALACE_EMBEDDING_DEVICE"], "cpu")
+            self.assertEqual(os.environ["MEMPALACE_EMBEDDING_DEVICE"], "cuda")
 
     def test_scoped_hook_uses_only_event_text(self):
         event = {"session_id": "s1", "turn_id": "t1", "hook_event_name": "Stop",

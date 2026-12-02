@@ -1,14 +1,14 @@
 {
   "mcpServers": {
-    "smurf-mempalace-connector": {
+    "smurf-recall": {
       "type": "stdio",
       "command": "python",
       "args": [
         "-u",
-        "${PLUGIN_ROOT}/server/readonly_mcp.py"
+        "server/readonly_mcp.py"
       ],
       "env": {},
-      "cwd": "${PLUGIN_ROOT}"
+      "cwd": "."
     }
   }
 }

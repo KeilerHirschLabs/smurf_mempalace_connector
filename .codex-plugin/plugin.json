@@ -72,12 +72,12 @@
         }
       },
       "publication": {
-        "release_notes": "0.4.0 adds collection isolation, room filters, scope discovery and opt-in native message saving."
+      "release_notes": "Declare lifecycle hooks and allow a local MemPalace embedding device override."
       }
     }
   },
   "name": "smurf-mempalace-connector",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "description": "SMURF connects local MemPalace drawers to ChatGPT and Codex with scoped recall and optional native ingestion.",
   "author": {
     "name": "KeilerHirsch Labs"
@@ -96,5 +96,6 @@
   ],
   "license": "EUPL-1.2",
   "skills": "./skills",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json"
 }

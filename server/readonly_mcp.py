@@ -1,8 +1,8 @@
 """SMURF – MemPalace Connector: local, bounded, read-only SQLite MCP bridge.
 
 Supports the MemPalace sqlite_exact/rust_exact schema and Chroma's SQLite FTS5
-storage. No subprocesses, indexing, writers, arbitrary file-path tool inputs,
-HTTP listeners, API keys, or network requests.
+storage. Recall uses read-only SQLite connections. The optional save tool
+delegates to the installed native MemPalace writer.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "0.4.0"
+VERSION = "0.4.2"
 PROTOCOL = "2025-06-18"
 MAX_QUERY_CHARS = 160
 MAX_QUERY_TOKENS = 12

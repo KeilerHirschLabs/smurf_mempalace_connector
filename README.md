@@ -8,14 +8,14 @@ SMURF connects a locally running MCP host to a MemPalace index. Recall uses Pyth
 
 1. Install Python with FTS5 and check that `python -c "import sqlite3; sqlite3.connect(':memory:').execute('create virtual table f using fts5(t)')"` succeeds in the executor environment.
 2. Copy `config.example.json` to `%APPDATA%\KeilerHirschLabs\MemPalaceRecall\config.json`. Enter the absolute path to the active `chroma.sqlite3` or `sqlite_exact.sqlite3` and explicitly allowed wings. To locate the native palace, run `python -c "from mempalace.config import MempalaceConfig as C; c=C(); print(c.palace_path,c.backend,c.collection_name)"` with the interpreter that owns MemPalace. On macOS/Linux use `~/.config/keilerhirschlabs/mempalace-recall/config.json`. The process can also use an absolute `KHL_RECALL_CONFIG` override.
-3. For ChatGPT Desktop, select the private SMURF plugin in a locally executing Work conversation. Start a fresh conversation after a package update. For a local Codex installation, run these commands from the repository. The account package and local marketplace are alternative delivery paths of the same product.
+3. In ChatGPT Desktop, select the private SMURF plugin in a locally executing Work conversation. Start a fresh conversation after a package update. In Codex, run these commands from the repository to install the local plugin.
 
 ```powershell
 codex plugin marketplace add .
 codex plugin add smurf-mempalace-connector@smurf-mempalace
 ```
 
-Ask “Call smurf_recall_status with list_scopes=true, then search my configured wing for … and cite the source.” A visible skill or successful install is only the first step. Check that the host actually invokes both MCP tools. Web threads executing in the cloud cannot launch the local stdio process.
+Ask the host to call `smurf_recall_status`, then `smurf_recall_search` with a known term from a configured wing. Verify both tool results. The Windows Work desktop can show the plugin while the tools are absent from a local Work conversation. Cloud Work cannot launch the local stdio process.
 
 ## Recall
 
@@ -25,9 +25,20 @@ This adapter uses lexical search on the existing FTS5 index. It can read an acti
 
 ## Optional native saving
 
-The bundled hooks are inactive until configured and trusted by a compatible host. Leave `ingest.enabled` false for recall alone. For explicit `smurf_save_message`, set it to true and set the absolute `native_python` path to the MemPalace environment. Select one literal write wing present in `allowed_wings` and one room. Restart the MCP session after changing the tool set. The writer sends one supplied text to native `mempalace_add_drawer` over local stdio. Native preflight, writer lease, chunking and deduplication apply. The verified writer version is MemPalace 3.7.0. Use a configured local embedding model.
+The bundled hooks are inactive until configured and trusted by a compatible host. Leave `ingest.enabled` false for recall alone. For explicit `smurf_save_message`, set it to true and set the absolute `native_python` path to the MemPalace environment. Select one literal write wing present in `allowed_wings` and one room. Restart the MCP session after changing the tool set. The writer sends one supplied text to native `mempalace_add_drawer` over local stdio. Native preflight, writer lease, chunking and deduplication apply. The verified writer version is MemPalace 3.7.0. Use a configured local embedding model. When the CUDA provider is missing dependencies such as cuDNN, set `ingest.embedding_device` to `cpu`. This setting selects the device for the writer subprocess. Omit it to use the native runtime’s device selection.
 
 For automatic text capture, additionally set `ingest.auto_project` to the exact absolute working directory to capture. Review and trust this plugin's two hooks in the host. `UserPromptSubmit` supplies the prompt, and `Stop` supplies the available final answer. SMURF records the session ID, turn ID and role with the event text. Intermediate tool output, hidden instructions, attachments and prior turns are outside those event fields. An interrupted turn may have only a user record. A failed hook reports failure locally and the source can be replayed with the same IDs. There is no background retry queue. Removing `auto_project` disables automatic capture. Setting `enabled` to false also disables explicit saves. Each event checks the current config.
+
+### Codex compatibility package for hooks
+
+Codex `0.171.0-alpha.13.2` skips bundled hooks when it selects a portable Agent Plugins manifest. For automatic capture on this build, install the compatibility package containing `.codex-plugin/plugin.json`. Build it from the release commit and install it through the same local marketplace.
+
+```powershell
+git archive --format=zip -o ../smurf-codex.zip HEAD -- .agents .codex-plugin .mcp.json skills hooks server assets README.md LICENSE
+Expand-Archive -LiteralPath ../smurf-codex.zip -DestinationPath ../smurf-codex
+codex plugin marketplace add ../smurf-codex
+codex plugin add smurf-mempalace-connector@smurf-mempalace
+```
 
 ## Authorized ChatGPT exports
 
