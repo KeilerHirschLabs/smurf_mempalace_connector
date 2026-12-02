@@ -1,0 +1,64 @@
+import json
+from contextlib import closing
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from test_mcp import bridge, make_chroma
+import ingest
+
+
+class BoundaryTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        db = self.root / "chroma.sqlite3"
+        make_chroma(db)
+        config = self.root / "config.json"
+        config.write_text(json.dumps({"database": str(db), "allowed_wings": ["lab"]}), encoding="utf-8")
+        env = patch.dict(os.environ, {"KHL_RECALL_CONFIG": str(config)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.cfg = bridge.load_config()[0]
+        self.cfg["ingest"] = {"enabled": True, "wing": "lab", "room": "messages",
+                              "native_python": sys.executable, "auto_project": str(self.root)}
+
+    def test_collection_and_room(self):
+        self.assertEqual(bridge.status(True)["scopes"], [{"wing": "lab", "room": "general"}])
+        self.assertEqual(bridge.search({"query": "ORION", "room": "general"})[0]["count"], 1)
+        self.assertEqual(bridge.search({"query": "ORION", "room": "missing"})[0]["count"], 0)
+        with closing(bridge.sqlite3.connect(self.cfg["db"])) as db:
+            db.execute("INSERT INTO collections VALUES ('elsewhere', 'mempalace_drawers')")
+            db.commit()
+        self.assertEqual(bridge.status()["state"], "unavailable")
+        self.assertTrue(bridge.search({"query": "ORION"})[1])
+
+    def test_invalid_destinations(self):
+        for key, value in [("enabled", 1), ("wing", "*"), ("wing", "other"), ("native_python", "python")]:
+            with self.subTest(key=key), patch.dict(self.cfg["ingest"], {key: value}):
+                self.assertIsNone(ingest.writer_settings(self.cfg))
+
+    def test_scoped_hook_uses_only_event_text(self):
+        event = {"session_id": "s1", "turn_id": "t1", "hook_event_name": "Stop",
+                 "cwd": str(self.root), "last_assistant_message": "a reply", "tool_output": "private"}
+        with patch.object(ingest, "save", return_value=({}, False)) as write:
+            ingest.hook(event, self.cfg)
+            write.assert_called_once_with(self.cfg, {"conversation_id": "s1", "message_id": "t1",
+                                          "text": "a reply", "role": "assistant"}, origin="codex")
+            write.reset_mock()
+            ingest.hook(dict(event, cwd=str(self.root.parent)), self.cfg)
+            ingest.hook(dict(event, hook_event_name="PostToolUse"), self.cfg)
+            self.cfg["ingest"]["enabled"] = False
+            ingest.hook(event, self.cfg)
+            write.assert_not_called()
+
+    def test_invalid_input_never_starts_writer(self):
+        msg = {"conversation_id": "c", "message_id": "m", "text": "test", "role": "user"}
+        with patch.object(ingest.subprocess, "run") as process:
+            for change in ({"role": "system"}, {"wing": "elsewhere"}, {"message_id": "../x"}, {"text": ""}):
+                self.assertTrue(ingest.save(self.cfg, dict(msg, **change))[1])
+            process.assert_not_called()

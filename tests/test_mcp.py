@@ -33,11 +33,15 @@ def make_chroma(path):
     c=sqlite3.connect(path)
     c.executescript('''
     CREATE TABLE embeddings(id INTEGER PRIMARY KEY, segment_id TEXT,embedding_id TEXT,seq_id BLOB,created_at TEXT);
+    CREATE TABLE collections(id TEXT PRIMARY KEY, name TEXT);
+    CREATE TABLE segments(id TEXT PRIMARY KEY, collection TEXT);
+    INSERT INTO collections VALUES ('a','mempalace_drawers'),('b','unrelated');
+    INSERT INTO segments VALUES ('drawers','a'),('other','b');
     CREATE TABLE embedding_metadata(id INTEGER,key TEXT,string_value TEXT,int_value INTEGER,float_value REAL,bool_value INTEGER,PRIMARY KEY(id,key));
     CREATE VIRTUAL TABLE embedding_fulltext_search USING fts5(string_value, tokenize='trigram');
     ''')
-    for n,wing,s in [(1,'lab','LAB-ORION-7319 Chroma source'),(2,'private','LAB-ORION-7319 secret source')]:
-        c.execute('INSERT INTO embeddings(id,embedding_id) VALUES(?,?)',(n,f'drawer-{n}'))
+    for n,wing,s in [(1,'lab','LAB-ORION-7319 Chroma source'),(2,'private','LAB-ORION-7319 secret source'),(3,'lab','LAB-ORION-7319 other collection')]:
+        c.execute('INSERT INTO embeddings(id,segment_id,embedding_id) VALUES(?,?,?)',(n,'other' if n == 3 else 'drawers',f'drawer-{n}'))
         for k,v in [('chroma:document',s),('wing',wing),('room','general'),('source_file','a.md')]:
             c.execute('INSERT INTO embedding_metadata(id,key,string_value) VALUES(?,?,?)',(n,k,v))
         c.execute('INSERT INTO embedding_metadata(id,key,int_value) VALUES(?,?,?)',(n,'line_start',1))
@@ -117,7 +121,7 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(len(got),4)
         self.assertEqual([t['name'] for t in got[1]['result']['tools']],['smurf_recall_status','smurf_recall_search'])
         self.assertEqual(got[0]['result']['serverInfo']['name'], 'smurf-mempalace-connector')
-        self.assertEqual(got[0]['result']['serverInfo']['version'], '0.3.0')
+        self.assertEqual(got[0]['result']['serverInfo']['version'], '0.4.0')
         self.assertFalse(got[3]['result']['isError'])
         result=json.loads(got[3]['result']['content'][0]['text'])
         self.assertEqual(result['count'],1)

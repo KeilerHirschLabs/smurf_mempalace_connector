@@ -1,4 +1,12 @@
 {
   "database": "C:\\path\\to\\your\\palace\\sqlite_exact.sqlite3",
-  "allowed_wings": ["my-project"]
+  "allowed_wings": [
+    "my-project"
+  ],
+  "ingest": {
+    "enabled": false,
+    "wing": "my-project",
+    "room": "messages",
+    "native_python": "C:\\path\\to\\mempalace-venv\\Scripts\\python.exe"
+  }
 }

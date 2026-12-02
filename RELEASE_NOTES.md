@@ -1,3 +1,7 @@
+# SMURF 0.4.0
+
+Scoped Chroma collection and room filtering, optional scope inventory, and a separate opt-in native writer. Project-scoped Work/Codex event hooks require host trust. Existing recall configurations remain read-only by default.
+
 # SMURF – MemPalace Connector v0.3.0 (MCP tool naming)
 
 - Renamed public MCP tool identifiers to `smurf_recall_status` and `smurf_recall_search` to match the SMURF brand across the Skill, server, tests, and review metadata.

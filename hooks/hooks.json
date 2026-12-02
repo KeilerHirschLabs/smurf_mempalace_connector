@@ -1,0 +1,6 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python \"${PLUGIN_ROOT}/server/ingest.py\" --hook", "timeout": 100}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "python \"${PLUGIN_ROOT}/server/ingest.py\" --hook", "timeout": 100}]}]
+  }
+}

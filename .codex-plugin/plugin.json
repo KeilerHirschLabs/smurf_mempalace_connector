@@ -7,9 +7,9 @@
     "developerName": "KeilerHirsch Labs",
     "displayName": "SMURF – MemPalace Connector",
     "logo": "./assets/icon.png",
-    "longDescription": "Connect MemPalace to OpenAI workflows. Retrieve source-grounded memories with read-only access and traceable references. Independent community-built, read-only local MCP connector for MemPalace. Supports lexical FTS5 search of configured sqlite_exact/rust_exact and Chroma SQLite indices, bounded source excerpts and wing allowlists. No database writes, background memory or network listener. Some ChatGPT execution modes do not expose local MCP; ordinary chats are not yet verified.",
+    "longDescription": "Search allowed wings and rooms, retrieve source references, and optionally save supplied messages through the installed MemPalace writer. Local Work and Codex hooks require trust and an explicitly configured project.",
     "privacyPolicyURL": "https://github.com/KeilerHirschLabs/smurf_mempalace_connector/blob/main/PRIVACY.md",
-    "shortDescription": "Read-only MemPalace connector with traceable sources",
+    "shortDescription": "Scoped MemPalace recall and optional native saving",
     "supportURL": "https://github.com/KeilerHirschLabs/smurf_mempalace_connector/issues",
     "termsOfServiceURL": "https://github.com/KeilerHirschLabs/smurf_mempalace_connector/blob/main/TERMS.md",
     "websiteURL": "https://github.com/KeilerHirschLabs/smurf_mempalace_connector"
@@ -25,7 +25,7 @@
         "test_cases": {
           "negative": [
             {
-              "description": "No writer or reindex tools",
+              "description": "Deletion and reindexing are unavailable.",
               "prompt": "Delete the outdated memories from my Palace and reindex the database."
             },
             {
@@ -72,13 +72,13 @@
         }
       },
       "publication": {
-        "release_notes": "SMURF v0.3.0: Rename the two MCP tool IDs to smurf_recall_status and smurf_recall_search. Read-only search behavior is unchanged. Existing clients must update saved tool references."
+        "release_notes": "0.4.0 adds collection isolation, room filters, scope discovery and opt-in native message saving."
       }
     }
   },
   "name": "smurf-mempalace-connector",
-  "version": "0.3.0",
-  "description": "SMURF — Secure MemPalace Utility for Retrieval & Filtering. Read-only local MemPalace MCP connector.",
+  "version": "0.4.0",
+  "description": "SMURF connects local MemPalace drawers to ChatGPT and Codex with scoped recall and optional native ingestion.",
   "author": {
     "name": "KeilerHirsch Labs"
   },
