@@ -31,7 +31,7 @@ For automatic text capture, additionally set `ingest.auto_project` to the exact 
 
 ### Codex compatibility package for hooks
 
-Codex `0.171.0-alpha.13.2` skips bundled hooks when it selects a portable Agent Plugins manifest. For automatic capture on this build, install the compatibility package containing `.codex-plugin/plugin.json`. Build it from the release commit and install it through the same local marketplace.
+Codex `0.171.0-alpha.13.2` skips bundled hooks when it selects a portable Agent Plugins manifest. For automatic capture on this build, install the compatibility package containing `.codex-plugin/plugin.json`. Build it from the release commit and install it through the same local marketplace. [Codex plugin loader](https://github.com/openai/codex/blob/ad9d659a8491fc5169a00dcf7b7e6ca8a87adf69/codex-rs/core-plugins/src/loader.rs#L942-L954)
 
 ```powershell
 git archive --format=zip -o ../smurf-codex.zip HEAD -- .agents .codex-plugin .mcp.json skills hooks server assets README.md LICENSE
@@ -39,6 +39,8 @@ Expand-Archive -LiteralPath ../smurf-codex.zip -DestinationPath ../smurf-codex
 codex plugin marketplace add ../smurf-codex
 codex plugin add smurf-mempalace-connector@smurf-mempalace
 ```
+
+If the marketplace already points to the checkout, set `marketplaces.smurf-mempalace.source` in Codex configuration to the absolute path of the extracted package and run the final command to refresh the installation.
 
 ## Authorized ChatGPT exports
 

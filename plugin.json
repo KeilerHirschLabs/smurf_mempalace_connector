@@ -23,7 +23,7 @@
         "websiteURL": "https://github.com/KeilerHirschLabs/smurf_mempalace_connector"
       },
       "publication": {
-        "release_notes": "Declare lifecycle hooks and allow a local MemPalace embedding device override."
+        "release_notes": "Use the same package-relative stdio launch path in both manifest formats."
       },
       "requires_local_executor": true,
       "review": {
@@ -96,5 +96,5 @@
   ],
   "license": "EUPL-1.2",
   "name": "smurf-mempalace-connector",
-  "version": "0.4.2"
+  "version": "0.4.3"
 }

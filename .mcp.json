@@ -8,7 +8,7 @@
         "server/readonly_mcp.py"
       ],
       "env": {},
-      "cwd": "."
+      "cwd": "./"
     }
   }
 }

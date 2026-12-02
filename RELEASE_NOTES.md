@@ -1,3 +1,7 @@
+# SMURF 0.4.3
+
+The portable and compatibility MCP manifests use the same package-relative launch path. The account package can preserve that path when it regenerates the compatibility manifest.
+
 # SMURF 0.4.2
 
 Both manifests declare the existing lifecycle hooks. The Codex compatibility package uses a plugin-relative stdio launch path and enables hook discovery on builds that skip hooks in portable packages. Optional `ingest.embedding_device` selects the local MemPalace device for the writer subprocess. Use `cpu` when CUDA dependencies are unavailable.

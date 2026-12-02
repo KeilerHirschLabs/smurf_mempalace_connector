@@ -15,7 +15,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "0.4.2"
+VERSION = "0.4.3"
 PROTOCOL = "2025-06-18"
 MAX_QUERY_CHARS = 160
 MAX_QUERY_TOKENS = 12

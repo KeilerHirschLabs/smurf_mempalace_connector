@@ -72,12 +72,12 @@
         }
       },
       "publication": {
-      "release_notes": "Declare lifecycle hooks and allow a local MemPalace embedding device override."
+      "release_notes": "Use the same package-relative stdio launch path in both manifest formats."
       }
     }
   },
   "name": "smurf-mempalace-connector",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "SMURF connects local MemPalace drawers to ChatGPT and Codex with scoped recall and optional native ingestion.",
   "author": {
     "name": "KeilerHirsch Labs"

@@ -110,6 +110,16 @@ class SearchTests(unittest.TestCase):
         self.assertTrue(err)
         self.assertIn('3 characters',result['message'])
 
+    def test_mcp_manifests_launch_from_package(self):
+        for path in (ROOT / 'mcp.json', ROOT / '.mcp.json'):
+            with self.subTest(path=path):
+                servers = json.loads(path.read_text(encoding='utf-8'))['mcpServers']
+                self.assertEqual(list(servers), ['smurf-recall'])
+                server = servers['smurf-recall']
+                self.assertEqual(server['command'], 'python')
+                self.assertEqual(server['cwd'], './')
+                self.assertEqual(server['args'], ['-u', 'server/readonly_mcp.py'])
+
     def test_mcp_stdio_protocol(self):
         self.configure()
         messages=[{'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18'}},

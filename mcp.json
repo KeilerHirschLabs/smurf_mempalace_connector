@@ -6,9 +6,9 @@
       "command": "python",
       "args": [
         "-u",
-        "${PLUGIN_ROOT}/server/readonly_mcp.py"
+        "server/readonly_mcp.py"
       ],
-      "cwd": "${PLUGIN_ROOT}"
+      "cwd": "./"
     }
   }
 }
