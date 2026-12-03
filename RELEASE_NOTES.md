@@ -1,3 +1,7 @@
+# SMURF 0.4.4
+
+Chroma recall seeks directly to matching drawer IDs for small, indexed wing scopes. This keeps narrow searches within the read budget even when the query matches many other drawers across the palace. The existing FTS query still handles larger scopes and Chroma databases without the metadata index.
+
 # SMURF 0.4.3
 
 The portable and compatibility MCP manifests use the same package-relative launch path. The account package can preserve that path when it regenerates the compatibility manifest.

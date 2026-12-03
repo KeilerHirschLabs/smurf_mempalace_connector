@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -109,6 +110,25 @@ class SearchTests(unittest.TestCase):
         result,err=bridge.search({'query':'ab'})
         self.assertTrue(err)
         self.assertIn('3 characters',result['message'])
+
+    def test_chroma_small_indexed_scope_limits_unrelated_fts_work(self):
+        db = self.configure('chroma')
+        with closing(sqlite3.connect(db)) as conn:
+            conn.execute('CREATE INDEX embedding_metadata_string_value ON embedding_metadata '
+                         '(key, string_value) WHERE string_value IS NOT NULL')
+            for doc_id in range(10, 610):
+                content = 'LAB-ORION-7319 unrelated posting'
+                conn.execute('INSERT INTO embeddings(id,segment_id,embedding_id) VALUES(?,?,?)',
+                             (doc_id, 'drawers', f'other-{doc_id}'))
+                conn.executemany('INSERT INTO embedding_metadata(id,key,string_value) VALUES(?,?,?)',
+                                 [(doc_id, 'wing', 'private'), (doc_id, 'chroma:document', content)])
+                conn.execute('INSERT INTO embedding_fulltext_search(rowid,string_value) VALUES(?,?)',
+                             (doc_id, content))
+            conn.commit()
+        with patch.object(bridge, 'SQL_STEPS_LIMIT', 25):
+            result, error = bridge.search({'query': 'LAB-ORION-7319', 'wing': 'lab', 'room': 'general'})
+        self.assertFalse(error, result)
+        self.assertEqual([hit['id'] for hit in result['hits']], ['drawer-1'])
 
     def test_mcp_manifests_launch_from_package(self):
         for path in (ROOT / 'mcp.json', ROOT / '.mcp.json'):

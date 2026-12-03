@@ -15,7 +15,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "0.4.3"
+VERSION = "0.4.4"
 PROTOCOL = "2025-06-18"
 MAX_QUERY_CHARS = 160
 MAX_QUERY_TOKENS = 12
@@ -23,6 +23,7 @@ MAX_OUTPUT_CHARS = 2600
 DEFAULT_RESULTS = 5
 MAX_RESULTS = 10
 SQL_STEPS_LIMIT = 40000  # progress callbacks, ~4M SQLite VM operations
+CHROMA_SCOPE_FIRST_LIMIT = 64
 
 
 def config_path() -> Path:
@@ -154,24 +155,41 @@ def chroma_search(con: sqlite3.Connection, expression: str, wings: frozenset[str
     # Chroma's embedding_fulltext_search rowid equals embedding_metadata.id
     # for the matching 'chroma:document' row (verified on MemPalace Chroma DB).
     # Restrict wings in SQL rather than leaking unpermitted excerpts to Python.
-    args: list[Any] = [expression]
-    wing_filter = ""
+    scope = []
     if requested is not None:
-        wing_filter = " AND w.string_value=?"
-        args.append(requested)
+        scope = [requested]
     elif "*" not in wings:
-        wing_filter = " AND w.string_value IN (" + ",".join("?" for _ in wings) + ")"
-        args.extend(sorted(wings))
+        scope = sorted(wings)
+    wing_filter = " AND w.string_value IN (" + ",".join("?" for _ in scope) + ")" if scope else ""
+    args: list[Any] = [expression, *scope]
+    prefix = ""
+    source = "embedding_fulltext_search"
+    join = "JOIN"
+    if scope and con.execute("""SELECT 1 FROM sqlite_master WHERE type='index'
+                               AND name='embedding_metadata_string_value'
+                               AND tbl_name='embedding_metadata'""").fetchone():
+        # Bound the metadata lookup before choosing a plan. Small scopes can seek
+        # by rowid instead of walking postings across the whole palace.
+        ids = con.execute("""SELECT w.id FROM embedding_metadata w
+                             WHERE w.key='wing' AND w.string_value IS NOT NULL"""
+                          + wing_filter + " LIMIT ?", [*scope, CHROMA_SCOPE_FIRST_LIMIT + 1]).fetchall()
+        if not ids:
+            return []
+        if len(ids) <= CHROMA_SCOPE_FIRST_LIMIT:
+            prefix = "WITH candidates(id) AS (VALUES " + ",".join("(?)" for _ in ids) + ") "
+            source = "candidates CROSS JOIN embedding_fulltext_search ON embedding_fulltext_search.rowid=candidates.id"
+            join = "CROSS JOIN"
+            args[:0] = sorted(row[0] for row in ids)
     if room is not None:
         wing_filter += " AND EXISTS (SELECT 1 FROM embedding_metadata r WHERE r.id=md.id AND r.key='room' AND r.string_value=?)"
         args.append(room)
     args.append(limit)
-    sql = """SELECT md.id,md.string_value,e.embedding_id FROM embedding_fulltext_search
-      JOIN embedding_metadata md ON md.id=embedding_fulltext_search.rowid
+    sql = prefix + f"""SELECT md.id,md.string_value,e.embedding_id FROM {source}
+      {join} embedding_metadata md ON md.id=embedding_fulltext_search.rowid
          AND md.key='chroma:document'
-      JOIN embeddings e ON e.id=md.id
-      JOIN segments s ON s.id=e.segment_id
-      JOIN collections c ON c.id=s.collection AND c.name='mempalace_drawers'
+      {join} embeddings e ON e.id=md.id
+      {join} segments s ON s.id=e.segment_id
+      {join} collections c ON c.id=s.collection AND c.name='mempalace_drawers'
       LEFT JOIN embedding_metadata w ON w.id=md.id AND w.key='wing'
       WHERE embedding_fulltext_search MATCH ?""" + wing_filter + " LIMIT ?"
     results = []
