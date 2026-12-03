@@ -18,6 +18,7 @@ from typing import Any
 VERSION = "0.4.6"
 WRITER_INSTALLED = Path(__file__).with_name("ingest.py").is_file()
 PROTOCOL = "2025-06-18"
+MAX_SCOPE_NAME_CHARS = 128
 MAX_QUERY_CHARS = 160
 MAX_QUERY_TOKENS = 12
 MAX_OUTPUT_CHARS = 2600
@@ -53,7 +54,7 @@ def load_config() -> tuple[dict[str, Any], str | None]:
         if not dbpath.is_file():
             return {}, "Configured SQLite database does not exist."
         wings = obj.get("allowed_wings")
-        if not isinstance(wings, list) or not wings or len(wings) > 30 or not all(isinstance(w, str) and w.strip() and len(w) <= 100 for w in wings):
+        if not isinstance(wings, list) or not wings or len(wings) > 30 or not all(isinstance(w, str) and w.strip() and len(w) <= MAX_SCOPE_NAME_CHARS for w in wings):
             return {}, "Config.allowed_wings must list 1–30 explicit wing names; '*' enables all wings."
         # '*' is the only wildcard. Explicit, intentional opt-in is required.
         if "*" in wings and len(wings) != 1:
@@ -276,12 +277,12 @@ def search(arguments: Any) -> tuple[dict[str, Any], bool]:
     if err:
         return {"message": err}, True
     wing = arguments.get("wing")
-    if wing is not None and (not isinstance(wing, str) or not wing.strip() or len(wing) > 128):
+    if wing is not None and (not isinstance(wing, str) or not wing.strip() or len(wing) > MAX_SCOPE_NAME_CHARS):
         return {"message": "wing must be a nonblank string of at most 128 characters."}, True
     if wing is not None and "*" not in cfg["wings"] and wing not in cfg["wings"]:
         return {"message": "Requested wing not authorized in local config."}, True
     room = arguments.get("room")
-    if room is not None and (not isinstance(room, str) or not room.strip() or len(room) > 128):
+    if room is not None and (not isinstance(room, str) or not room.strip() or len(room) > MAX_SCOPE_NAME_CHARS):
         return {"message": "room must be a nonblank string of at most 128 characters."}, True
     limit = arguments.get("limit", DEFAULT_RESULTS)
     if type(limit) is not int or not 1 <= limit <= MAX_RESULTS:
@@ -314,7 +315,7 @@ def search(arguments: Any) -> tuple[dict[str, Any], bool]:
 
 TOOL_LIST = [
     {"name": "smurf_recall_status", "title": "SMURF – MemPalace Connector Status", "description": "Check the explicitly configured local MemPalace SQLite index. No reads of unconfigured paths.", "inputSchema": {"type": "object", "properties": {"list_scopes": {"type": "boolean"}}, "additionalProperties": False}, "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
-    {"name": "smurf_recall_search", "title": "SMURF – MemPalace Connector Search", "description": "Read-only, source-grounded lexical search in the locally configured MemPalace SQLite index. Limits and wing allowlist enforced locally. Text may be sent to the host AI when this tool is called.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 160}, "wing": {"type": "string", "maxLength": 128}, "room": {"type": "string", "maxLength": 128}, "limit": {"type": "integer", "minimum": 1, "maximum": 10}}, "required": ["query"], "additionalProperties": False}, "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
+    {"name": "smurf_recall_search", "title": "SMURF – MemPalace Connector Search", "description": "Read-only, source-grounded lexical search in the locally configured MemPalace SQLite index. Limits and wing allowlist enforced locally. Text may be sent to the host AI when this tool is called.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 160}, "wing": {"type": "string", "maxLength": MAX_SCOPE_NAME_CHARS}, "room": {"type": "string", "maxLength": MAX_SCOPE_NAME_CHARS}, "limit": {"type": "integer", "minimum": 1, "maximum": 10}}, "required": ["query"], "additionalProperties": False}, "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
 ]
 
 

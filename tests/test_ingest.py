@@ -61,6 +61,25 @@ class BoundaryTests(unittest.TestCase):
         self.assertFalse(status["save_enabled"])
         self.assertIn("save_error", status)
 
+    def test_wing_length_through_real_profile(self):
+        for length in (100, 101, 128, 129):
+            name = "w" * length
+            config = {"database": str(self.cfg["db"]), "allowed_wings": [name],
+                      "ingest": dict(self.cfg["ingest"], wing=name)}
+            self.cfg["config"].write_text(json.dumps(config), encoding="utf-8")
+            with self.subTest(length=length):
+                status = bridge.status()
+                if length > 128:
+                    self.assertEqual(status["state"], "unconfigured")
+                    continue
+                self.assertEqual(status["wing_filter"], [name])
+                self.assertTrue(status["save_enabled"])
+                self.assertFalse(bridge.search({"query": "ORION", "wing": name})[1])
+                for other in ("other", "*"):
+                    config["allowed_wings"] = [other]
+                    self.cfg["config"].write_text(json.dumps(config), encoding="utf-8")
+                    self.assertFalse(bridge.status()["save_enabled"])
+
     def test_native_preflight_uses_resolved_backend(self):
         config, palace = Mock(), Mock()
         config.MempalaceConfig.return_value.collection_name = "mempalace_drawers"

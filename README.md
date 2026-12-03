@@ -8,7 +8,7 @@ SMURF connects a locally running MCP host to a MemPalace index. Recall uses Pyth
 
 | Environment | Historical recall | Automatic prompt and answer capture |
 | --- | --- | --- |
-| Native Codex | Verified | Verified for an explicitly trusted project and a separate native write target |
+| Native Codex | Verified on 0.4.5 and in a clean 0.4.6 installation | End-to-end prompt and answer capture verified on 0.4.5 in a trusted project. On 0.4.6, both hooks were discovered before trust and native writing was tested separately |
 | ChatGPT Plus Work with a connected local Windows executor | Verified in three fresh conversations on 0.4.5 | Cloud-coordinated Work cannot run bundled command hooks |
 | Fully local Work | Requires a local executor and the installed plugin | Host supports command hooks. SMURF capture here is unverified |
 | OpenAI Dot connected to a Windows desktop | One reported direct test on 0.4.5 returned known drawers with sources. Fresh-session repeatability and profile identity are unverified | Unverified, including delegated Work |
