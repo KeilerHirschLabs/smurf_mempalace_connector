@@ -15,7 +15,8 @@ import sys
 import time
 from typing import Any
 
-VERSION = "0.4.5"
+VERSION = "0.4.6"
+WRITER_INSTALLED = Path(__file__).with_name("ingest.py").is_file()
 PROTOCOL = "2025-06-18"
 MAX_QUERY_CHARS = 160
 MAX_QUERY_TOKENS = 12
@@ -88,15 +89,22 @@ def validate_query(query: Any, backend: str) -> str:
         raise ValueError("query must have 1–160 characters")
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in query):
         raise ValueError("control characters are not permitted")
-    if any(ch in query for ch in ('"', "*", "^", ":")):
-        raise ValueError("FTS query operators and quote characters are not accepted")
-    tokens = re.findall(r"\w+", query, flags=re.UNICODE)
+    value = query.strip()
+    phrase = len(value) >= 2 and value.startswith('"') and value.endswith('"')
+    literal = value[1:-1] if phrase else value
+    if '"' in literal or any(ch in literal for ch in "*^:"):
+        raise ValueError('Use plain keywords or enclose one whole phrase in double quotes. Raw FTS operators are unsupported.')
+    tokens = re.findall(r"\w+", literal, flags=re.UNICODE)
     if not 1 <= len(tokens) <= MAX_QUERY_TOKENS:
         raise ValueError("query must contain 1–12 words/numeric tokens")
+    if phrase:
+        if backend == "chroma" and len(literal.strip()) < 3:
+            raise ValueError("Chroma phrases require at least 3 characters. Add an adjacent word.")
+        return '"' + literal + '"'
     # Chroma uses trigram FTS5. Short terms cannot be indexed. A short-token
     # query must fail clearly rather than silently returning misleading hits.
     if backend == "chroma" and any(len(t) < 3 for t in tokens):
-        raise ValueError("Chroma's trigram index requires at least 3 characters per search token")
+        raise ValueError("Chroma's trigram index requires at least 3 characters per search token. Use a longer term or quote a longer phrase")
     return " AND ".join('"' + token + '"' for token in tokens)
 
 
@@ -238,10 +246,13 @@ def status(list_scopes=False) -> dict[str, Any]:
     try:
         con = connect_ro(cfg["db"])
         backend = detect_backend(con)
-        from ingest import writer_settings
+        save_enabled = False
+        if WRITER_INSTALLED:
+            from ingest import writer_settings
+            save_enabled = bool(writer_settings(cfg))
         result = {"state": "ready", "backend": backend, "read_only": True, "database": cfg["db"].name,
                 "collection": "mempalace_drawers", "wing_filter": sorted(cfg["wings"]),
-                "save_enabled": bool(writer_settings(cfg)), "search_type": "SQLite FTS5 lexical"}
+                "save_enabled": save_enabled, "search_type": "SQLite FTS5 lexical"}
         if list_scopes:
             try:
                 result.update(available_scopes(con, backend, cfg["wings"]))
@@ -322,9 +333,13 @@ def execute(msg: Any) -> None:
     elif method == "ping":
         out = {}
     elif method == "tools/list":
-        from ingest import SAVE_TOOL, writer_settings
-        cfg, _ = load_config()
-        out = {"tools": TOOL_LIST + ([SAVE_TOOL] if writer_settings(cfg) else [])}
+        available = list(TOOL_LIST)
+        if WRITER_INSTALLED:
+            from ingest import SAVE_TOOL, writer_settings
+            cfg, _ = load_config()
+            if writer_settings(cfg):
+                available.append(SAVE_TOOL)
+        out = {"tools": available}
     elif method == "tools/call":
         params = msg.get("params") or {}
         if not isinstance(params, dict):
@@ -337,7 +352,7 @@ def execute(msg: Any) -> None:
                 data, is_error = {"message": "Status accepts only the optional boolean list_scopes."}, True
         elif name == "smurf_recall_search":
             data, is_error = search(args)
-        elif name == "smurf_save_message":
+        elif name == "smurf_save_message" and WRITER_INSTALLED:
             from ingest import save
             cfg, _ = load_config()
             data, is_error = save(cfg, args)

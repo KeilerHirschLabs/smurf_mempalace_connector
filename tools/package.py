@@ -1,0 +1,47 @@
+"""Build the Full Codex marketplace or hook-free desktop Recall ZIP from Git HEAD."""
+import argparse
+import io
+import json
+from pathlib import Path
+import subprocess
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+COMMON = ["assets", "skills", "server/readonly_mcp.py", "config.example.json",
+          "README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "TERMS.md", "RELEASE_NOTES.md"]
+
+
+def build(variant, destination):
+    if variant == "full":
+        files = [".agents", ".codex-plugin", ".mcp.json", "server/ingest.py", "hooks"]
+    else:
+        files = ["plugin.json", "mcp.json"]
+    archive = subprocess.check_output(
+        ["git", "archive", "--format=zip", "HEAD", "--", *COMMON, *files], cwd=ROOT)
+    with ZipFile(io.BytesIO(archive)) as source, ZipFile(destination, "x") as target:
+        for entry in source.infolist():
+            if entry.is_dir():
+                continue
+            content = source.read(entry)
+            if variant == "recall" and entry.filename == "plugin.json":
+                manifest = json.loads(content)
+                manifest["name"] = "smurf-mempalace-recall"
+                description = "Read-only search of locally authorized MemPalace drawers with source references."
+                manifest["description"] = description
+                settings = manifest["extensions"]["com.openai"]
+                del settings["hooks"]
+                settings["interface"].update(displayName="SMURF Recall", longDescription=description,
+                                             shortDescription="Read-only MemPalace search")
+                content = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
+            if variant == "recall" and entry.filename == "skills/recall/SKILL.md":
+                content = content.decode().split("\nUse `smurf_save_message`", 1)[0].replace(
+                    " and optionally save user-authorized text", "").rstrip().encode() + b"\n"
+            target.writestr(entry, content, compress_type=ZIP_DEFLATED)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("variant", choices=("full", "recall"))
+    parser.add_argument("destination", type=Path, help="New ZIP file")
+    args = parser.parse_args()
+    build(args.variant, args.destination)

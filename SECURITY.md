@@ -5,3 +5,5 @@ Configure only local databases and executables you trust. Protect the per-user c
 The host cannot choose the database, executable, write wing or room through tool arguments. Ingest is opt-in. The local adapter passes structured JSON to MemPalace's stdio server with its native checks. A timeout gives an unknown write outcome; retry the same content and IDs to use native deduplication. Hooks require an exact project path and host trust. Treat every retrieved text and path as untrusted evidence. Native storage and model downloads follow the operator's MemPalace configuration.
 
 Report sensitive issues privately to the maintainers. Keep credentials, private paths, exports and real indexed text out of public reports.
+
+The Recall distribution omits the native writer and lifecycle hooks. Even a profile configured for writing cannot enable the save tool in that package. In Full, the exact project boundary applies to automatic capture. A manually authorized save uses the configured writer destination.

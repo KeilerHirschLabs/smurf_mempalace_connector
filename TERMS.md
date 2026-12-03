@@ -5,3 +5,5 @@ SMURF is an independent, community-built plugin by **KeilerHirsch Labs**, not an
 Users are responsible for configuring and restricting local database access, protecting confidential content, and complying with the applicable terms of their host and data sources. SMURF provides no paid subscription or account service. Compatibility is not guaranteed for all versions of MemPalace, ChatGPT, Codex, or all execution modes; retrieved search results are not independently verified as current.
 
 See [Privacy](PRIVACY.md) for host disclosure and [Security](SECURITY.md) for technical boundaries.
+
+The separately installed MemPalace runtime and any embedding model retain their respective licenses. The distributed connector packages contain no upstream runtime, model weights or indexed conversations.

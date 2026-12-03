@@ -72,12 +72,12 @@
         }
       },
       "publication": {
-      "release_notes": "Apply bounded Chroma lookups to room filters and report SQLite read budget errors."
+      "release_notes": "Support quoted phrases and improve guidance for lexical archive searches."
       }
     }
   },
   "name": "smurf-mempalace-connector",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "description": "SMURF connects local MemPalace drawers to ChatGPT and Codex with scoped recall and optional native ingestion.",
   "author": {
     "name": "KeilerHirsch Labs"

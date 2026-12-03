@@ -4,24 +4,43 @@
 
 SMURF connects a locally running MCP host to a MemPalace index. Recall uses Python 3.10+ and SQLite FTS5. Optional writes use the separately installed MemPalace runtime. The connector needs neither an API key nor a network listener.
 
-## Install on Windows
+## Host support
 
-1. Install Python with FTS5 and check that `python -c "import sqlite3; sqlite3.connect(':memory:').execute('create virtual table f using fts5(t)')"` succeeds in the executor environment.
-2. Copy `config.example.json` to `%APPDATA%\KeilerHirschLabs\MemPalaceRecall\config.json`. Enter the absolute path to the active `chroma.sqlite3` or `sqlite_exact.sqlite3` and explicitly allowed wings. To locate the native palace, run `python -c "from mempalace.config import MempalaceConfig as C; c=C(); print(c.palace_path,c.backend,c.collection_name)"` with the interpreter that owns MemPalace. On macOS/Linux use `~/.config/keilerhirschlabs/mempalace-recall/config.json`. The process can also use an absolute `KHL_RECALL_CONFIG` override.
-3. In ChatGPT Desktop, select Work, open a local folder for the task, and explicitly select SMURF from the installed marketplace in the composer. Start a fresh conversation after a package update. In Codex, run these commands from the repository to install the local plugin. [ChatGPT Work and Codex](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)
+| Environment | Historical recall | Automatic prompt and answer capture |
+| --- | --- | --- |
+| Native Codex | Verified | Verified for an explicitly trusted project and a separate native write target |
+| ChatGPT Plus Work with a connected local Windows executor | Verified in three fresh conversations on 0.4.5 | Cloud-coordinated Work cannot run bundled command hooks |
+| Fully local Work | Requires a local executor and the installed plugin | Host supports command hooks. SMURF capture here is unverified |
+| OpenAI Dot connected to a Windows desktop | One reported direct test on 0.4.5 returned known drawers with sources. Fresh-session repeatability and profile identity are unverified | Unverified, including delegated Work |
+| Dot without a connected desktop | Local tools were unavailable in that test | Unverified |
+| Ordinary ChatGPT Plus chat | Local SMURF tools were unavailable in the tested desktop chat | Unverified |
+
+These results describe the tested host configurations. A connected computer can run local searches while the conversation is coordinated in the cloud. [OpenAI MCP guide](https://learn.chatgpt.com/docs/extend/mcp) · [Hook support](https://learn.chatgpt.com/docs/hooks)
+
+## Install SMURF Full on Windows
+
+1. Install Python 3.10+ and Codex. Check that the executor can run `python -c "import sqlite3; sqlite3.connect(':memory:').execute('create virtual table f using fts5(t)')"`. Chroma also requires the FTS5 trigram tokenizer.
+2. Extract the Full ZIP into a permanent folder. From that folder run the commands below. The package includes the Codex marketplace manifest and the optional command hooks.
 
 ```powershell
 codex plugin marketplace add .
 codex plugin add smurf-mempalace-connector@smurf-mempalace
 ```
 
-Ask the host to call `smurf_recall_status`, then `smurf_recall_search` with a known term from a configured wing. Verify both tool results. Work with access to the computer can use local stdio. A new conversation needs its own local access and plugin selection. If either tool is missing, verify the conversation's execution mode and marketplace selection before troubleshooting the index. [MCP in ChatGPT and Codex](https://learn.chatgpt.com/docs/extend/mcp)
+3. Copy `config.example.json` to `%APPDATA%\KeilerHirschLabs\MemPalaceRecall\config.json` (create the parent directories). Set `database` to your absolute native `chroma.sqlite3` or `sqlite_exact.sqlite3` path and enter the wings you authorize. Keep `ingest.enabled` false for recall. On macOS/Linux the config path is `~/.config/keilerhirschlabs/mempalace-recall/config.json`. A process can select a separate profile with `KHL_RECALL_CONFIG`.
+4. Start a fresh Codex chat, call `smurf_recall_status`, and search for a known term in one allowed wing. Check the source reference. In Work select the installed SMURF entry in a desktop session with computer access. A Dot needs a connected computer and an available plugin. If a chat offers neither tool, check the installed catalog and executor before diagnosing the index.
+
+To locate a palace, use the MemPalace interpreter to run `python -c "from mempalace.config import MempalaceConfig as C; c=C(); print(c.palace_path,c.backend,c.collection_name)"`.
 
 ## Recall
 
 Status reports the detected backend and configured filters. Optional scope enumeration returns up to 100 accessible wing/room pairs. Search accepts a query, optional wing, room and limit (1–10). Results include the drawer ID, bounded text and available source reference and line range. Missing source fields stay empty. The Chroma adapter restricts both collection and wing. Ambiguous drawer collections fail closed.
 
-This adapter uses lexical search on the existing FTS5 index. It can read an active native database without starting an embedding service or taking the native writer lease. Chroma trigram queries require three characters per token. Index references describe the indexed state. Verify original sources when freshness matters.
+This adapter uses lexical search on the existing FTS5 index. It can read an active native database without starting an embedding service or taking the native writer lease. Plain queries combine 1–12 words with AND (up to 160 characters). On Chroma every plain token needs at least three characters. Its trigram index matches substrings, so a project name can also match a longer unrelated word. Add a distinctive word or narrow the wing or room.
+
+Enclose one complete phrase in double quotes to match adjacent text, for example `"AI Trinity"`, `"UI design"` or `"C++ renderer"`. Chroma matches contiguous characters, including punctuation. A standalone quoted Chroma phrase needs at least three characters. For AI, KI, UI, C#, DX or 3D alone, use the expansion or add a known adjacent word. SQLite-exact uses the palace's FTS tokenizer, which may ignore punctuation. Quoting does not impose whole-word boundaries on Chroma. Mixed quoted/unquoted expressions, nested quotes, wildcards, column filters and raw FTS expressions are outside the query syntax. Each result keeps its original drawer and source, including repeated text from different files.
+
+Scope enumeration is optional and may reach its four-second budget on large, slow storage. Search can proceed with a known scope or with the configured allowlist. Index references describe the indexed state. Verify original sources when freshness matters.
 
 ### Read-only production profile
 
@@ -41,18 +60,9 @@ Automatic text capture requires a host that runs bundled command hooks. In Work,
 
 Set `ingest.auto_project` to the exact absolute working directory to capture. Review and trust this plugin's two hooks in the host. `UserPromptSubmit` supplies the prompt, and `Stop` supplies the available final answer. SMURF records the session ID, turn ID and role with the event text. Intermediate tool output, hidden instructions, attachments and prior turns are outside those event fields. An interrupted turn may have only a user record. A failed hook reports failure locally and the source can be replayed with the same IDs. There is no background retry queue. Removing `auto_project` disables automatic capture. Setting `enabled` to false also disables explicit saves. Each event checks the current config.
 
-### Codex compatibility package for hooks
+### Storage and first use
 
-Codex `0.171.0-alpha.13.2` skips bundled hooks when it selects a portable Agent Plugins manifest. For automatic capture on this build, install the compatibility package containing `.codex-plugin/plugin.json`. Build it from the release commit and install it through the same local marketplace. [Codex plugin loader](https://github.com/openai/codex/blob/ad9d659a8491fc5169a00dcf7b7e6ca8a87adf69/codex-rs/core-plugins/src/loader.rs#L942-L954)
-
-```powershell
-git archive --format=zip -o ../smurf-codex.zip HEAD -- .agents .codex-plugin .mcp.json skills hooks server assets README.md LICENSE
-Expand-Archive -LiteralPath ../smurf-codex.zip -DestinationPath ../smurf-codex
-codex plugin marketplace add ../smurf-codex
-codex plugin add smurf-mempalace-connector@smurf-mempalace
-```
-
-If the marketplace already points to the checkout, set `marketplaces.smurf-mempalace.source` in Codex configuration to the absolute path of the extracted package and run the final command to refresh the installation.
+Configure each local process that runs the hooks with the intended conversation profile. A separate MCP registration can use an explicit read-only archive profile. Check both profiles with status before enabling capture. Trust only the two reviewed plugin hooks. The first native write on a cold CPU setup took about 70 seconds in one test. Allow it to finish and check its receipt before retrying. [Security](SECURITY.md)
 
 ## Authorized ChatGPT exports
 
@@ -64,11 +74,14 @@ Use the installed native CLI for a selected export. Keep the original unchanged.
 
 This is a local operator command with its own destination selection. Use the same write wing as the SMURF configuration. MemPalace 3.7.0 splits the export array and normalizes text exchanges. Its parser walks the first branch and discards some whitespace and metadata. Preserve the export for exact source evidence. Test coverage for repeated imports concerns unchanged, single-branch text exports.
 
-## Build and test
+## Build from source
+
+From a clean checkout, build the chosen package from the committed HEAD into a new ZIP file.
 
 ```powershell
 python -m unittest discover -s tests -v
-git archive --format=zip -o ../smurf-private.zip HEAD -- plugin.json mcp.json .codex-plugin .mcp.json skills hooks server assets config.example.json README.md RELEASE_NOTES.md PRIVACY.md SECURITY.md TERMS.md LICENSE docs tests
+python tools/package.py full ../smurf-full.zip
+python tools/package.py recall ../smurf-recall.zip
 ```
 
-The archive is built from committed files and excludes local configuration, model files and databases. Private installation and local MCP execution have separate verification requirements. See [Privacy](PRIVACY.md), [Security](SECURITY.md) and [Terms](TERMS.md).
+Full includes the Codex compatibility manifest, local marketplace, writer and hooks. Recall is a portable desktop package containing only the reader, without the writer module or hook files. Choose one variant per host. Both register the same MCP server name and use the same search implementation. Public GitHub availability and OpenAI Directory approval are separate. [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Terms](TERMS.md)

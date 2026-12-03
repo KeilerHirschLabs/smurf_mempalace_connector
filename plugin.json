@@ -23,7 +23,7 @@
         "websiteURL": "https://github.com/KeilerHirschLabs/smurf_mempalace_connector"
       },
       "publication": {
-        "release_notes": "Apply bounded Chroma lookups to room filters and report SQLite read budget errors."
+        "release_notes": "Support quoted phrases and improve guidance for lexical archive searches."
       },
       "requires_local_executor": true,
       "review": {
@@ -96,5 +96,5 @@
   ],
   "license": "EUPL-1.2",
   "name": "smurf-mempalace-connector",
-  "version": "0.4.5"
+  "version": "0.4.6"
 }
