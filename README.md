@@ -27,7 +27,11 @@ This adapter uses lexical search on the existing FTS5 index. It can read an acti
 
 Point `database` at the native index and list only reviewed wings in `allowed_wings`. Each allowed wing makes its rooms and source references eligible for retrieval by the host. For a mixed chat archive, use a wing that contains only material approved for that host. Set `ingest.enabled` to `false` for production recall.
 
-Keep the synthetic profile available for verification. The server rereads the configuration on each call, so replacing the default `config.json` affects every session using it. Apply a profile change between sessions. In a fresh local session, verify `ready`, the expected wing filter and `save_enabled: false`, then retrieve one known approved source and verify that a different wing is rejected. [Privacy](PRIVACY.md)
+Keep the synthetic profile available for verification. The server rereads the configuration on each call, so replacing the default `config.json` affects every session using it. Apply a profile change between sessions. In a fresh local session, verify `ready`, the expected wing filter and `save_enabled: false`, then retrieve one known approved source. With a named allowlist, also verify that a wing outside it is rejected. [Privacy](PRIVACY.md)
+
+A large historical index can use `["*"]` when its full scope is authorized for the host. A byte-verified snapshot on fast local storage preserves the archival original and reduces random I/O. SMURF searches the drawer collection within the selected native database. Keep new writes in a separate native palace when the archive needs to stay read-only. Where the host supports separate MCP registrations, each registration can use its own `KHL_RECALL_CONFIG`.
+
+A running stdio query continues until completion or until its SQLite read budget expires. The client can abort it by terminating its local server process.
 
 ## Optional native saving
 

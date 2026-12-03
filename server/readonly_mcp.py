@@ -15,7 +15,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "0.4.4"
+VERSION = "0.4.5"
 PROTOCOL = "2025-06-18"
 MAX_QUERY_CHARS = 160
 MAX_QUERY_TOKENS = 12
@@ -151,6 +151,13 @@ def sqlite_exact_search(con: sqlite3.Connection, expression: str, wings: frozens
     return out
 
 
+def indexed_chroma_ids(con: sqlite3.Connection, key: str, values: list[str]) -> list[tuple[int]]:
+    placeholders = ",".join("?" for _ in values)
+    return con.execute(f"""SELECT id FROM embedding_metadata WHERE key=? AND string_value IS NOT NULL
+                          AND string_value IN ({placeholders}) LIMIT ?""",
+                       [key, *values, CHROMA_SCOPE_FIRST_LIMIT + 1]).fetchall()
+
+
 def chroma_search(con: sqlite3.Connection, expression: str, wings: frozenset[str], requested: str | None, limit: int, room: str | None = None) -> list[dict[str, Any]]:
     # Chroma's embedding_fulltext_search rowid equals embedding_metadata.id
     # for the matching 'chroma:document' row (verified on MemPalace Chroma DB).
@@ -165,17 +172,17 @@ def chroma_search(con: sqlite3.Connection, expression: str, wings: frozenset[str
     prefix = ""
     source = "embedding_fulltext_search"
     join = "JOIN"
-    if scope and con.execute("""SELECT 1 FROM sqlite_master WHERE type='index'
-                               AND name='embedding_metadata_string_value'
-                               AND tbl_name='embedding_metadata'""").fetchone():
+    if (scope or room is not None) and con.execute("""SELECT 1 FROM sqlite_master WHERE type='index'
+                                                     AND name='embedding_metadata_string_value'
+                                                     AND tbl_name='embedding_metadata'""").fetchone():
         # Bound the metadata lookup before choosing a plan. Small scopes can seek
         # by rowid instead of walking postings across the whole palace.
-        ids = con.execute("""SELECT w.id FROM embedding_metadata w
-                             WHERE w.key='wing' AND w.string_value IS NOT NULL"""
-                          + wing_filter + " LIMIT ?", [*scope, CHROMA_SCOPE_FIRST_LIMIT + 1]).fetchall()
-        if not ids:
+        ids = indexed_chroma_ids(con, "wing", scope) if scope else None
+        if room is not None and (ids is None or len(ids) > CHROMA_SCOPE_FIRST_LIMIT):
+            ids = indexed_chroma_ids(con, "room", [room])
+        if ids == []:
             return []
-        if len(ids) <= CHROMA_SCOPE_FIRST_LIMIT:
+        if ids is not None and len(ids) <= CHROMA_SCOPE_FIRST_LIMIT:
             prefix = "WITH candidates(id) AS (VALUES " + ",".join("(?)" for _ in ids) + ") "
             source = "candidates CROSS JOIN embedding_fulltext_search ON embedding_fulltext_search.rowid=candidates.id"
             join = "CROSS JOIN"
@@ -283,6 +290,8 @@ def search(arguments: Any) -> tuple[dict[str, Any], bool]:
             hits = sqlite_exact_search(con, expression, cfg["wings"], wing, limit, room)
         return {"backend": backend, "mode": "SQLite FTS5 read-only (not vector)", "query": arguments["query"], "hits": hits, "count": len(hits), "elapsed_ms": round((time.monotonic()-t)*1000, 2), "truncation_limit_chars": MAX_OUTPUT_CHARS}, False
     except (sqlite3.Error, ValueError, OSError, TypeError) as ex:
+        if isinstance(ex, sqlite3.OperationalError) and str(ex) == "interrupted":
+            return {"message": "Search exceeded the SQLite read budget."}, True
         return {"message": "Search failed: " + type(ex).__name__ + " – " + (str(ex)[:200] if isinstance(ex, ValueError) else "no data returned")}, True
     finally:
         if con is not None:

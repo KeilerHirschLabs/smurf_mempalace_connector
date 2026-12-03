@@ -127,8 +127,18 @@ class SearchTests(unittest.TestCase):
             conn.commit()
         with patch.object(bridge, 'SQL_STEPS_LIMIT', 25):
             result, error = bridge.search({'query': 'LAB-ORION-7319', 'wing': 'lab', 'room': 'general'})
+            missing_room, missing_error = bridge.search({'query': 'LAB-ORION-7319', 'room': 'missing'})
         self.assertFalse(error, result)
         self.assertEqual([hit['id'] for hit in result['hits']], ['drawer-1'])
+        self.assertFalse(missing_error, missing_room)
+        self.assertEqual(missing_room['hits'], [])
+
+    def test_chroma_reports_exhausted_read_budget(self):
+        self.configure('chroma')
+        with patch.object(bridge, 'SQL_STEPS_LIMIT', 0):
+            result, error = bridge.search({'query': 'LAB-ORION-7319'})
+        self.assertTrue(error)
+        self.assertEqual(result['message'], 'Search exceeded the SQLite read budget.')
 
     def test_mcp_manifests_launch_from_package(self):
         for path in (ROOT / 'mcp.json', ROOT / '.mcp.json'):

@@ -1,3 +1,7 @@
+# SMURF 0.4.5
+
+Chroma uses the existing metadata index to detect missing rooms and to bound FTS lookups in small room scopes. Searches that exhaust the SQLite read budget return a specific error. The search time and operation limits stay the same.
+
 # SMURF 0.4.4
 
 Chroma recall seeks directly to matching drawer IDs for small, indexed wing scopes. This keeps narrow searches within the read budget even when the query matches many other drawers across the palace. The existing FTS query still handles larger scopes and Chroma databases without the metadata index.
