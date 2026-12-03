@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
-NAME = re.compile(r"[A-Za-z0-9_-]{1,80}")
+NAME = re.compile(r"[\w .'-]{1,128}")
 EMBEDDING_DEVICES = frozenset({"auto", "cpu", "cuda", "coreml", "dml"})
 MAX_TEXT = 60000
 SAVE_TOOL = {
@@ -34,7 +34,12 @@ def writer_settings(cfg):
     if not isinstance(settings, dict) or settings.get("enabled") is not True:
         return None
     wing, room, python = (settings.get(k) for k in ("wing", "room", "native_python"))
-    if not all(isinstance(v, str) and NAME.fullmatch(v) for v in (wing, room)):
+    if not isinstance(wing, str) or not isinstance(room, str):
+        return None
+    wing, room = wing.strip(), room.strip()
+    # Match the native writer's sanitized labels before authorizing the destination.
+    if not all(NAME.fullmatch(v) and v[0].isalnum() and v[-1].isalnum()
+               and ".." not in v for v in (wing, room)):
         return None
     if wing not in cfg["wings"] or not isinstance(python, str):
         return None
@@ -44,7 +49,7 @@ def writer_settings(cfg):
         device = settings["embedding_device"]
         if not isinstance(device, str) or device not in EMBEDDING_DEVICES:
             return None
-    return settings
+    return dict(settings, wing=wing, room=room)
 
 
 def save(cfg, message, *, origin="manual"):
@@ -88,16 +93,20 @@ def save(cfg, message, *, origin="manual"):
     return {"message": "No native write receipt. Check the MemPalace runtime, backend, writer lease and model availability. Retry with the same IDs."}, True
 
 
-def run_native(database):
-    # Start the installed MCP entry point, including its writer-lease and
-    # integrity checks. Refuse a runtime pointing to a different backend.
+def check_native_database(db):
     from mempalace.config import MempalaceConfig
+    from mempalace.palace import resolve_backend_name
+    cfg = MempalaceConfig(palace_path=str(db.parent))
+    backend = resolve_backend_name(str(db.parent))
+    files = {"chroma": "chroma.sqlite3", "sqlite_exact": "sqlite_exact.sqlite3", "rust_exact": "sqlite_exact.sqlite3"}
+    if files.get(backend) != db.name or cfg.collection_name != "mempalace_drawers":
+        raise SystemExit("Native backend or collection differs from recall configuration.")
+
+
+def run_native(database):
     db = Path(database).resolve(strict=True)
     os.environ["MEMPALACE_PALACE_PATH"] = str(db.parent)
-    cfg = MempalaceConfig()
-    files = {"chroma": "chroma.sqlite3", "sqlite_exact": "sqlite_exact.sqlite3", "rust_exact": "sqlite_exact.sqlite3"}
-    if files.get(cfg.backend) != db.name or cfg.collection_name != "mempalace_drawers":
-        raise SystemExit("Native backend or collection differs from recall configuration.")
+    check_native_database(db)
     sys.argv = ["mempalace-mcp", "--palace", str(db.parent)]
     from mempalace.mcp_server import main
     # MCP frames on redirected Windows pipes must use UTF-8.

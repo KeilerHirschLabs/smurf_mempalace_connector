@@ -253,6 +253,9 @@ def status(list_scopes=False) -> dict[str, Any]:
         result = {"state": "ready", "backend": backend, "read_only": True, "database": cfg["db"].name,
                 "collection": "mempalace_drawers", "wing_filter": sorted(cfg["wings"]),
                 "save_enabled": save_enabled, "search_type": "SQLite FTS5 lexical"}
+        ingest = cfg.get("ingest")
+        if WRITER_INSTALLED and isinstance(ingest, dict) and ingest.get("enabled") is True and not save_enabled:
+            result["save_error"] = "Check the configured write wing, room, native Python and embedding device."
         if list_scopes:
             try:
                 result.update(available_scopes(con, backend, cfg["wings"]))
@@ -273,13 +276,13 @@ def search(arguments: Any) -> tuple[dict[str, Any], bool]:
     if err:
         return {"message": err}, True
     wing = arguments.get("wing")
-    if wing is not None and (not isinstance(wing, str) or not wing.strip() or len(wing) > 100):
-        return {"message": "wing must be a nonblank string of at most 100 characters."}, True
+    if wing is not None and (not isinstance(wing, str) or not wing.strip() or len(wing) > 128):
+        return {"message": "wing must be a nonblank string of at most 128 characters."}, True
     if wing is not None and "*" not in cfg["wings"] and wing not in cfg["wings"]:
         return {"message": "Requested wing not authorized in local config."}, True
     room = arguments.get("room")
-    if room is not None and (not isinstance(room, str) or not room.strip() or len(room) > 100):
-        return {"message": "room must be a nonblank string of at most 100 characters."}, True
+    if room is not None and (not isinstance(room, str) or not room.strip() or len(room) > 128):
+        return {"message": "room must be a nonblank string of at most 128 characters."}, True
     limit = arguments.get("limit", DEFAULT_RESULTS)
     if type(limit) is not int or not 1 <= limit <= MAX_RESULTS:
         return {"message": "limit must be an integer between 1 and 10."}, True
@@ -311,7 +314,7 @@ def search(arguments: Any) -> tuple[dict[str, Any], bool]:
 
 TOOL_LIST = [
     {"name": "smurf_recall_status", "title": "SMURF – MemPalace Connector Status", "description": "Check the explicitly configured local MemPalace SQLite index. No reads of unconfigured paths.", "inputSchema": {"type": "object", "properties": {"list_scopes": {"type": "boolean"}}, "additionalProperties": False}, "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
-    {"name": "smurf_recall_search", "title": "SMURF – MemPalace Connector Search", "description": "Read-only, source-grounded lexical search in the locally configured MemPalace SQLite index. Limits and wing allowlist enforced locally. Text may be sent to the host AI when this tool is called.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 160}, "wing": {"type": "string", "maxLength": 100}, "room": {"type": "string", "maxLength": 100}, "limit": {"type": "integer", "minimum": 1, "maximum": 10}}, "required": ["query"], "additionalProperties": False}, "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
+    {"name": "smurf_recall_search", "title": "SMURF – MemPalace Connector Search", "description": "Read-only, source-grounded lexical search in the locally configured MemPalace SQLite index. Limits and wing allowlist enforced locally. Text may be sent to the host AI when this tool is called.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 160}, "wing": {"type": "string", "maxLength": 128}, "room": {"type": "string", "maxLength": 128}, "limit": {"type": "integer", "minimum": 1, "maximum": 10}}, "required": ["query"], "additionalProperties": False}, "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
 ]
 
 

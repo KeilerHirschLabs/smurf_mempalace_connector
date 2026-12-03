@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from test_mcp import bridge, make_chroma
 import ingest
@@ -42,6 +42,39 @@ class BoundaryTests(unittest.TestCase):
                            ("embedding_device", []), ("embedding_device", "unknown")]:
             with self.subTest(key=key), patch.dict(self.cfg["ingest"], {key: value}):
                 self.assertIsNone(ingest.writer_settings(self.cfg))
+
+    def test_native_labels_and_literal_allowlist(self):
+        for room in ("design review", "Entwürfe 2", "A" * 128, "O'Brien", "room.v2"):
+            with self.subTest(room=room), patch.dict(self.cfg["ingest"], room=room):
+                self.assertEqual(ingest.writer_settings(self.cfg)["room"], room)
+        for room in ("-draft", "draft_", "a..b", "A" * 129, "a/b"):
+            with self.subTest(room=room), patch.dict(self.cfg["ingest"], room=room):
+                self.assertIsNone(ingest.writer_settings(self.cfg))
+        with patch.dict(self.cfg["ingest"], wing=" other "):
+            self.assertIsNone(ingest.writer_settings(self.cfg))
+        with patch.dict(self.cfg["ingest"], wing=" lab "):
+            self.assertEqual(ingest.writer_settings(self.cfg)["wing"], "lab")
+        cfg = {"database": str(self.cfg["db"]), "allowed_wings": ["lab"],
+               "ingest": dict(self.cfg["ingest"], room="-draft")}
+        self.cfg["config"].write_text(json.dumps(cfg), encoding="utf-8")
+        status = bridge.status()
+        self.assertFalse(status["save_enabled"])
+        self.assertIn("save_error", status)
+
+    def test_native_preflight_uses_resolved_backend(self):
+        config, palace = Mock(), Mock()
+        config.MempalaceConfig.return_value.collection_name = "mempalace_drawers"
+        config.MempalaceConfig.return_value.backend = "chroma"
+        palace.resolve_backend_name.return_value = "sqlite_exact"
+        modules = {"mempalace": Mock(), "mempalace.config": config, "mempalace.palace": palace}
+        with patch.dict(sys.modules, modules):
+            ingest.check_native_database(self.root / "sqlite_exact.sqlite3")
+            palace.resolve_backend_name.assert_called_once_with(str(self.root))
+            with self.assertRaises(SystemExit):
+                ingest.check_native_database(self.root / "chroma.sqlite3")
+            config.MempalaceConfig.return_value.collection_name = "other"
+            with self.assertRaises(SystemExit):
+                ingest.check_native_database(self.root / "sqlite_exact.sqlite3")
 
     def test_device_override_is_scoped_to_native_writer(self):
         msg = {"conversation_id": "c", "message_id": "m", "text": "test", "role": "user"}
