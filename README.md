@@ -12,7 +12,7 @@ Search your local MemPalace index in supported MCP hosts. Get source references 
 
 | Edition | Install and use |
 | --- | --- |
-| [Full 0.4.6 Beta](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/releases/tag/v0.4.6) | GitHub prerelease for manual installation in native Codex on the verified Windows setup. Start with read-only recall. Native saving and auto-ingest are opt-in on compatible, explicitly configured hosts. |
+| [Full 0.4.6 Beta](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/releases/tag/v0.4.6) | GitHub beta release for manual installation in native Codex on the verified Windows setup. Start with read-only recall. Native saving and auto-ingest are opt-in on compatible, explicitly configured hosts. |
 | [SMURF Recall](docs/RECALL.md) | Desktop-only Directory candidate. Read-only recall with no writer or hooks. Public listing pending. |
 
 Use one SMURF edition per host. [v0.2.0](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/releases/tag/v0.2.0) is a legacy release.
