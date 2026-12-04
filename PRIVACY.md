@@ -10,13 +10,13 @@ When Work or a Dot uses a connected computer, the cloud coordinator may receive 
 
 ## Optional native saving in Full
 
-An explicit save sends the supplied text and source identifiers to the configured native writer. If the operator also enables automatic capture for a specific local project and trusts the command hooks in a compatible host, the plugin passes the user prompt and final assistant response with session, turn and role identifiers to MemPalace. These become persistent records in the configured destination. Use a separate write target when a historical archive must stay read-only.
+An explicit save sends the supplied text and source identifiers to the configured native writer. If the operator also enables automatic capture for a specific local project and trusts the command hooks in a compatible host, the plugin passes the user prompt and final assistant response with session, turn and role identifiers to MemPalace. These become persistent records in the configured destination. Each Full profile searches and writes to its configured database. To protect a historical archive, keep its profile read-only and configure a separate conversation profile and write target. The stored final answer can include retrieved excerpts and source paths.
 
 Remove `ingest.auto_project` to stop automatic capture or set `ingest.enabled` to `false` to stop all new SMURF writes. Existing records remain in MemPalace until removed through the operator's native data controls.
 
 ## Retention and deletion
 
-SMURF itself does not persist search responses. Original MemPalace sources, SQLite files, OS logs and host-side chat or service records have separate retention and deletion controls. Uninstalling SMURF does not erase those records. SMURF does not obtain automatic remote access to your machine.
+Recall does not create its own search history. Optional capture can retain recalled material when it appears in the stored prompt or final answer. Original MemPalace sources, SQLite files, OS logs and host-side chat or service records have separate retention and deletion controls. Uninstalling SMURF does not erase those records. SMURF does not obtain automatic remote access to your machine.
 
 ## Contact
 

@@ -1,87 +1,116 @@
 # SMURF – MemPalace Connector
 
-**Secure MemPalace Utility for Retrieval & Filtering · KeilerHirsch Labs · EUPL-1.2**
+![SMURF by KeilerHirsch Labs. Local MemPalace recall with source references.](assets/banner.png)
 
-SMURF connects a locally running MCP host to a MemPalace index. Recall uses Python 3.10+ and SQLite FTS5. Optional writes use the separately installed MemPalace runtime. The connector needs neither an API key nor a network listener.
+**Find the memory. Check the source.**
 
-## Host support
+Search your local MemPalace index in supported MCP hosts. Get source references and line ranges when the index provides them.
 
-| Environment | Historical recall | Automatic prompt and answer capture |
-| --- | --- | --- |
-| Native Codex | Verified on 0.4.5 and in a clean 0.4.6 installation | End-to-end prompt and answer capture verified on 0.4.5 in a trusted project. On 0.4.6, both hooks were discovered before trust and native writing was tested separately |
-| ChatGPT Plus Work with a connected local Windows executor | Verified in three fresh conversations on 0.4.5 | Cloud-coordinated Work cannot run bundled command hooks |
-| Fully local Work | Requires a local executor and the installed plugin | Host supports command hooks. SMURF capture here is unverified |
-| OpenAI Dot connected to a Windows desktop | One reported direct test on 0.4.5 returned known drawers with sources. Fresh-session repeatability and profile identity are unverified | Unverified, including delegated Work |
-| Dot without a connected desktop | Local tools were unavailable in that test | Unverified |
-| Ordinary ChatGPT Plus chat | Local SMURF tools were unavailable in the tested desktop chat | Unverified |
+**by KeilerHirsch Labs** · Secure MemPalace Utility for Retrieval & Filtering
 
-These results describe the tested host configurations. A connected computer can run local searches while the conversation is coordinated in the cloud. [OpenAI MCP guide](https://learn.chatgpt.com/docs/extend/mcp) · [Hook support](https://learn.chatgpt.com/docs/hooks)
+> DE: Durchsuche deinen lokalen MemPalace-Index in unterstützten MCP-Hosts. Treffer zeigen, soweit vorhanden, die Originalquelle und Zeilen.
 
-## Install SMURF Full on Windows
+| Edition | Install and use |
+| --- | --- |
+| [Full 0.4.6 Beta](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/releases/tag/v0.4.6) | GitHub prerelease for manual installation in native Codex on the verified Windows setup. Start with read-only recall. Native saving and auto-ingest are opt-in on compatible, explicitly configured hosts. |
+| [SMURF Recall](docs/RECALL.md) | Desktop-only Directory candidate. Read-only recall with no writer or hooks. Public listing pending. |
 
-1. Install Python 3.10+ and Codex. Check that the executor can run `python -c "import sqlite3; sqlite3.connect(':memory:').execute('create virtual table f using fts5(t)')"`. Chroma also requires the FTS5 trigram tokenizer.
-2. Extract the Full ZIP into a permanent folder. From that folder run the commands below. The package includes the Codex marketplace manifest and the optional command hooks.
+Use one SMURF edition per host. [v0.2.0](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/releases/tag/v0.2.0) is a legacy release.
+
+[![Tests](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/actions/workflows/test.yml)
+[![License: EUPL-1.2](https://img.shields.io/badge/license-EUPL--1.2-0e7490)](LICENSE)
+
+[Quick start](#quick-start-on-windows) · [Host support](#host-support) · [Optional capture](docs/AUTO_INGEST.md) · [Changelog](RELEASE_NOTES.md) · [Privacy](PRIVACY.md)
+
+## Quick start on Windows
+
+1. Install native Codex and Python 3.10+ with SQLite FTS5. Make sure `python` is on the executor's `PATH`. Chroma also requires the FTS5 trigram tokenizer.
+2. Download `smurf-full-0.4.6.zip` from the [Full 0.4.6 Beta](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/releases/tag/v0.4.6). Extract it into a permanent folder. Run these commands from that folder.
 
 ```powershell
 codex plugin marketplace add .
 codex plugin add smurf-mempalace-connector@smurf-mempalace
 ```
 
-3. Copy `config.example.json` to `%APPDATA%\KeilerHirschLabs\MemPalaceRecall\config.json` (create the parent directories). Set `database` to your absolute native `chroma.sqlite3` or `sqlite_exact.sqlite3` path and enter the wings you authorize. Keep `ingest.enabled` false for recall. On macOS/Linux the config path is `~/.config/keilerhirschlabs/mempalace-recall/config.json`. A process can select a separate profile with `KHL_RECALL_CONFIG`.
-4. Start a fresh Codex chat, call `smurf_recall_status`, and search for a known term in one allowed wing. Check the source reference. In Work select the installed SMURF entry in a desktop session with computer access. A Dot needs a connected computer and an available plugin. If a chat offers neither tool, check the installed catalog and executor before diagnosing the index.
+3. Download the separate [synthetic index generator](https://raw.githubusercontent.com/KeilerHirschLabs/smurf_mempalace_connector/v0.4.6/examples/demo/make_index.py). Save it as `make_index.py` in a new folder and run `python make_index.py` there. It creates `sqlite_exact.sqlite3` next to the script. If you already have a SMURF installation, use a separate Codex test profile. For a fresh installation, copy [config.example.json](config.example.json) to `%APPDATA%\KeilerHirschLabs\MemPalaceRecall\config.json` and set these values. Use the actual absolute path to the generated file.
 
-To locate a palace, use the MemPalace interpreter to run `python -c "from mempalace.config import MempalaceConfig as C; c=C(); print(c.palace_path,c.backend,c.collection_name)"`.
-
-## Recall
-
-Status reports the detected backend and configured filters. Optional scope enumeration returns up to 100 accessible wing/room pairs. Search accepts a query, optional wing, room and limit (1–10). Results include the drawer ID, bounded text and available source reference and line range. Missing source fields stay empty. The Chroma adapter restricts both collection and wing. Ambiguous drawer collections fail closed.
-
-This adapter uses lexical search on the existing FTS5 index. It can read an active native database without starting an embedding service or taking the native writer lease. Plain queries combine 1–12 words with AND (up to 160 characters). On Chroma every plain token needs at least three characters. Its trigram index matches substrings, so a project name can also match a longer unrelated word. Add a distinctive word or narrow the wing or room.
-
-Enclose one complete phrase in double quotes to match adjacent text, for example `"AI Trinity"`, `"UI design"` or `"C++ renderer"`. Chroma matches contiguous characters, including punctuation. A standalone quoted Chroma phrase needs at least three characters. For AI, KI, UI, C#, DX or 3D alone, use the expansion or add a known adjacent word. SQLite-exact uses the palace's FTS tokenizer, which may ignore punctuation. Quoting does not impose whole-word boundaries on Chroma. Mixed quoted/unquoted expressions, nested quotes, wildcards, column filters and raw FTS expressions are outside the query syntax. Each result keeps its original drawer and source, including repeated text from different files.
-
-Scope enumeration is optional and may reach its four-second budget on large, slow storage. Search can proceed with a known scope or with the configured allowlist. Index references describe the indexed state. Verify original sources when freshness matters.
-
-### Read-only production profile
-
-Point `database` at the native index and list only reviewed wings in `allowed_wings`. Each allowed wing makes its rooms and source references eligible for retrieval by the host. For a mixed chat archive, use a wing that contains only material approved for that host. Set `ingest.enabled` to `false` for production recall.
-
-Keep the synthetic profile available for verification. The server rereads the configuration on each call, so replacing the default `config.json` affects every session using it. Apply a profile change between sessions. In a fresh local session, verify `ready`, the expected wing filter and `save_enabled: false`, then retrieve one known approved source. With a named allowlist, also verify that a wing outside it is rejected. [Privacy](PRIVACY.md)
-
-A large historical index can use `["*"]` when its full scope is authorized for the host. A byte-verified snapshot on fast local storage preserves the archival original and reduces random I/O. SMURF searches the drawer collection within the selected native database. Keep new writes in a separate native palace when the archive needs to stay read-only. Where the host supports separate MCP registrations, each registration can use its own `KHL_RECALL_CONFIG`.
-
-A running stdio query continues until completion or until its SQLite read budget expires. The client can abort it by terminating its local server process.
-
-## Optional native saving
-
-The bundled hooks are inactive until configured and trusted by a compatible host. Leave `ingest.enabled` false for recall alone. For explicit `smurf_save_message`, set it to true and set the absolute `native_python` path to the MemPalace environment. Select one literal write wing present in `allowed_wings` and one room. Restart the MCP session after changing the tool set. The writer sends one supplied text to native `mempalace_add_drawer` over local stdio. Native preflight, writer lease, chunking and deduplication apply. The verified writer version is MemPalace 3.7.0. Use a configured local embedding model. When the CUDA provider is missing dependencies such as cuDNN, set `ingest.embedding_device` to `cpu`. This setting selects the device for the writer subprocess. Omit it to use the native runtime’s device selection.
-
-Automatic text capture requires a host that runs bundled command hooks. In Work, this requires a local-only conversation with local orchestration and execution. Cloud-orchestrated Work can provide local MCP tools and uses a separate managed MCP hook mechanism where available. [ChatGPT hook support](https://learn.chatgpt.com/docs/hooks)
-
-Set `ingest.auto_project` to the exact absolute working directory to capture. Review and trust this plugin's two hooks in the host. `UserPromptSubmit` supplies the prompt, and `Stop` supplies the available final answer. SMURF records the session ID, turn ID and role with the event text. Intermediate tool output, hidden instructions, attachments and prior turns are outside those event fields. An interrupted turn may have only a user record. A failed hook reports failure locally and the source can be replayed with the same IDs. There is no background retry queue. Removing `auto_project` disables automatic capture. Setting `enabled` to false also disables explicit saves. Each event checks the current config.
-
-### Storage and first use
-
-Configure each local process that runs the hooks with the intended conversation profile. A separate MCP registration can use an explicit read-only archive profile. Check both profiles with status before enabling capture. Trust only the two reviewed plugin hooks. The first native write on a cold CPU setup took about 70 seconds in one test. Allow it to finish and check its receipt before retrying. [Security](SECURITY.md)
-
-## Authorized ChatGPT exports
-
-Use the installed native CLI for a selected export. Keep the original unchanged. Use a separate input path per source and keep the path stable across repeated imports.
-
-```powershell
-& $MemPalacePython -I -m mempalace.cli --palace $TargetPalace mine $ExportJson --mode convos --wing $TargetWing
+```json
+{
+  "database": "C:/path/to/demo/sqlite_exact.sqlite3",
+  "allowed_wings": ["lab"],
+  "ingest": {"enabled": false}
+}
 ```
 
-This is a local operator command with its own destination selection. Use the same write wing as the SMURF configuration. MemPalace 3.7.0 splits the export array and normalizes text exchanges. Its parser walks the first branch and discards some whitespace and metadata. Preserve the export for exact source evidence. Test coverage for repeated imports concerns unchanged, single-branch text exports.
+4. Open a fresh Codex chat. Call `smurf_recall_status` with `{"list_scopes":false}`. Expect `state=ready`, `wing_filter=["lab"]` and `save_enabled=false`.
+5. Call `smurf_recall_search` with `{"query":"LAB-ORION-7319","wing":"lab","limit":1}`. Expect one result with drawer `match`, source [test.md](https://github.com/KeilerHirschLabs/smurf_mempalace_connector/blob/v0.4.6/examples/demo/test.md), lines 1–5.
 
-## Build from source
+Then choose your own index. Set `database` to an absolute path ending in `chroma.sqlite3` or `sqlite_exact.sqlite3`. Set `allowed_wings` to the exact wings this host may see. On macOS and Linux the default profile path is `~/.config/keilerhirschlabs/mempalace-recall/config.json`. A process can select another profile with the absolute `KHL_RECALL_CONFIG` path. The Windows flow above is the verified installation.
 
-From a clean checkout, build the chosen package from the committed HEAD into a new ZIP file.
+To locate the index, run this with the interpreter that has MemPalace installed.
+
+```powershell
+python -c "from mempalace.config import MempalaceConfig; from mempalace.palace import resolve_backend_name; c = MempalaceConfig(); print(c.palace_path, resolve_backend_name(c.palace_path), c.collection_name)"
+```
+
+| What you see | Check |
+| --- | --- |
+| Both tools are missing | Verify that the plugin is installed and the host offers its local executor. Start a fresh supported session. |
+| Status is unconfigured or unavailable | Check that the host loaded the intended profile and that the configured file is a supported MemPalace index. |
+| Status is ready but the search returns zero hits | Check wing and room filters and try a distinctive term actually present in the index. |
+
+## Recall with sources
+
+> Find the earlier design review in my project wing. Quote only the relevant lines and cite the drawer and source file.
+
+An MCP client can ask for one complete phrase and a wing.
+
+```json
+{"query":"\"design review\"","wing":"my-project","limit":5}
+```
+
+Use these arguments with `smurf_recall_search`. Results carry the drawer ID, bounded text and available source reference and line range. An optional room narrows the search within a wing. Returned lines describe the indexed state. Check original sources when freshness matters.
+
+Plain queries combine 1–12 words with AND within 160 characters. Chroma requires at least three characters per plain token. Chroma uses substring matching, so add a distinctive search term or scope for precision. A single quoted phrase matches contiguous Chroma characters or adjacent SQLite-exact tokens. Short technical terms can be used within a longer phrase such as `"AI Trinity"` or `"C++ renderer"`. Search for English and German wording separately when material may use either. Distinct sources keep distinct drawer references.
+
+Mixed quoted and unquoted expressions, nested quotes, wildcards, column filters and raw FTS expressions are outside the search syntax. Optional scope enumeration returns up to 100 wing/room pairs and can reach its four-second budget on large indexes backed by slower storage. Search can continue using a known wing or the configured allowlist.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Host["Codex or compatible MCP host"] <-->|"Local stdio"| Recall["SMURF recall"]
+    Recall -->|"Read-only FTS5"| Index["Configured MemPalace index"]
+    Host -.->|"Trusted project hooks, Full only"| Writer["Native MemPalace writer"]
+    Writer -.->|"Opt-in storage"| Target["Configured conversation palace"]
+```
+
+Recall uses lexical SQLite FTS5. It does not run embedding-based semantic search. The optional writer uses the separately installed MemPalace runtime and its configured embedding model. SMURF requires no API key or separate network listener. The host controls its model, sync and retention. Only authorize wings whose content and source paths may be sent to that host. A literal `["*"]` authorizes every wing.
+
+## Host support
+
+| Environment | Recall | Automatic capture with Full |
+| --- | --- | --- |
+| Native Codex on Windows | Verified | Verified end to end on 0.4.6 in a trusted, explicitly configured project |
+| ChatGPT Plus Work with a connected local Windows executor | Verified on 0.4.5 with the installed plugin and a local executor | Cloud-coordinated Work does not run bundled command hooks |
+| Fully local Work | Requires the local executor and an available plugin | The host supports command hooks. SMURF capture here is unverified |
+| OpenAI Dot with connected Windows desktop | One reported direct recall test on 0.4.5. Fresh-session repeatability is unverified | Unverified |
+| Normal ChatGPT Plus chat or disconnected Dot | Local SMURF tools were unavailable in the tested scenarios | Unverified |
+
+For Work, select the installed plugin in a desktop session with computer access. A Dot needs a connected computer and an available plugin. If a conversation offers neither tool, check the plugin catalog and execution mode before troubleshooting the index. [OpenAI MCP guide](https://learn.chatgpt.com/docs/extend/mcp) · [Hook support](https://learn.chatgpt.com/docs/hooks)
+
+## Optional native capture
+
+Full can store prompts and final answers through native MemPalace in a trusted, explicitly configured Codex project. Start from the [separate Auto-Ingest guide](docs/AUTO_INGEST.md) to choose a write target, approve the hooks and disable capture when needed.
+
+## Contribute and build
+
+Report reproducible issues with synthetic data. Use the private channel in [Security](SECURITY.md) for sensitive reports. See [Contributing](CONTRIBUTING.md) and [Changelog](RELEASE_NOTES.md).
 
 ```powershell
 python -m unittest discover -s tests -v
-python tools/package.py full ../smurf-full.zip
-python tools/package.py recall ../smurf-recall.zip
+python tools/package.py full ../smurf-full-0.4.6.zip
+python tools/package.py recall ../smurf-recall-0.4.6-preview.zip
 ```
 
-Full includes the Codex compatibility manifest, local marketplace, writer and hooks. Recall is a portable desktop package containing only the reader, without the writer module or hook files. Choose one variant per host. Both register the same MCP server name and use the same search implementation. Public GitHub availability and OpenAI Directory approval are separate. [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Terms](TERMS.md)
+Packages are built from the committed Git tree. GitHub distributes Full. Any public OpenAI Directory listing is subject to a separate approval process. SMURF is licensed under [EUPL-1.2](LICENSE). The independently installed MemPalace runtime and embedding models ship under their own licenses. [Terms](TERMS.md)

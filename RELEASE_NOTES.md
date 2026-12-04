@@ -1,6 +1,11 @@
-# SMURF 0.4.6 · beta candidate
+# SMURF 0.4.6 · Public beta
 
-A single quoted phrase now matches contiguous Chroma text or adjacent tokens on SQLite-exact. Plain keyword queries keep their existing AND semantics. The search skill covers short technical terms, bilingual queries and multiple sources for the same passage. The optional writer honors native backend discovery and accepts valid MemPalace names containing spaces or Unicode letters. Full and read-only Recall packages share the same search code. See the [installation instructions and host matrix](README.md). Large scope inventories can still time out on slow storage.
+- Install the Full package on native Codex for scoped, read-only MemPalace recall. Optional native project capture records prompts and final answers with source identifiers after configuration and hook approval.
+- Search a single quoted phrase on Chroma or SQLite-exact. Plain keyword queries retain their AND behavior. The search skill covers technical acronyms, bilingual queries and multiple sources.
+- The optional writer uses native backend discovery and accepts valid MemPalace labels containing spaces or Unicode letters.
+- Large scope inventories can reach the four-second budget on slower storage. Search can continue with a known scope. Recall uses lexical FTS5.
+
+See the [installation instructions and host matrix](README.md) for feature availability.
 
 # SMURF 0.4.5
 

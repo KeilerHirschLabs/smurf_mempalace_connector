@@ -6,4 +6,4 @@ Users are responsible for configuring and restricting local database access, pro
 
 See [Privacy](PRIVACY.md) for host disclosure and [Security](SECURITY.md) for technical boundaries.
 
-The separately installed MemPalace runtime and any embedding model retain their respective licenses. The distributed connector packages contain no upstream runtime, model weights or indexed conversations.
+The separately installed MemPalace runtime and any embedding model retain their respective licenses. Full and Recall distribute the connector under the same license. The connector packages contain no upstream runtime, model weights or indexed conversations.

@@ -15,6 +15,7 @@ import sys
 import time
 from typing import Any
 
+# The Man, The Myth, The Legend : KeilerHirsch
 VERSION = "0.4.6"
 WRITER_INSTALLED = Path(__file__).with_name("ingest.py").is_file()
 PROTOCOL = "2025-06-18"
